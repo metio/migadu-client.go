@@ -231,6 +231,9 @@ func computeBackoff(attempt int, retryAfter, max time.Duration) time.Duration {
 	return backoff
 }
 
+// ErrInvalidPathSegment reports an empty, "." or ".." path argument.
+var ErrInvalidPathSegment = errors.New("invalid path segment")
+
 type RequestError struct {
 	StatusCode   int
 	ResponseBody []byte
@@ -244,8 +247,15 @@ func (e *RequestError) Error() string {
 // label is prefixed onto any returned error. If body is nil, no request body
 // is sent; otherwise body is JSON-encoded. pathSegments are joined onto the
 // endpoint via url.JoinPath; callers are responsible for url.PathEscape on
-// any user-controlled segments.
+// any user-controlled segments. Empty, "." and ".." segments are refused,
+// because url.JoinPath would collapse them onto the parent resource and
+// PathEscape leaves them unchanged.
 func do[T any](ctx context.Context, c *MigaduClient, label, method string, body any, pathSegments ...string) (*T, error) {
+	for _, segment := range pathSegments {
+		if segment == "" || segment == "." || segment == ".." {
+			return nil, fmt.Errorf("%s: %w: %q", label, ErrInvalidPathSegment, segment)
+		}
+	}
 	reqURL, err := url.JoinPath(c.endpoint, pathSegments...) // #nosec G125 -- callers escape user-controlled segments
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", label, err)
