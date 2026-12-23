@@ -146,6 +146,36 @@ func TestMigaduClient_GetAliases(t *testing.T) {
 			},
 		},
 		{
+			name:   "uts46-mapping",
+			domain: "Über.de",
+			state: []model.Alias{
+				{
+					LocalPart:        "test",
+					DomainName:       "xn--ber-goa.de",
+					Address:          "test@xn--ber-goa.de",
+					Destinations:     []string{"other@xn--ber-goa.de"},
+					IsInternal:       true,
+					Expirable:        false,
+					ExpiresOn:        "",
+					RemoveUponExpiry: false,
+				},
+			},
+			want: &model.Aliases{
+				Aliases: []model.Alias{
+					{
+						LocalPart:        "test",
+						DomainName:       "xn--ber-goa.de",
+						Address:          "test@xn--ber-goa.de",
+						Destinations:     []string{"other@xn--ber-goa.de"},
+						IsInternal:       true,
+						Expirable:        false,
+						ExpiresOn:        "",
+						RemoveUponExpiry: false,
+					},
+				},
+			},
+		},
+		{
 			name:   "idna",
 			domain: "hoß.de",
 			state: []model.Alias{
@@ -397,6 +427,25 @@ func TestMigaduClient_CreateAlias(t *testing.T) {
 				Expirable:        false,
 				ExpiresOn:        "",
 				RemoveUponExpiry: false,
+			},
+		},
+		{
+			name:   "uts46-mapping",
+			domain: "Über.de",
+			state:  []model.Alias{},
+			send: &model.Alias{
+				LocalPart: "test",
+				Destinations: []string{
+					"another@Über.de",
+				},
+			},
+			want: &model.Alias{
+				LocalPart:  "test",
+				DomainName: "xn--ber-goa.de",
+				Address:    "test@xn--ber-goa.de",
+				Destinations: []string{
+					"another@xn--ber-goa.de",
+				},
 			},
 		},
 		{

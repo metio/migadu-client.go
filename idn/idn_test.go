@@ -59,6 +59,30 @@ func TestConvertEmailsToASCII(t *testing.T) {
 				"test@xn--ho-hia.de",
 			},
 		},
+		"upper case umlaut": {
+			emails: []string{"x@Über.de"},
+			want:   []string{"x@xn--ber-goa.de"},
+		},
+		"all caps": {
+			emails: []string{"x@ÜBER.DE"},
+			want:   []string{"x@xn--ber-goa.de"},
+		},
+		"ideographic full stop": {
+			emails: []string{"x@hoß。de"},
+			want:   []string{"x@xn--ho-hia.de"},
+		},
+		"wildcard": {
+			emails: []string{"*@*.de"},
+			want:   []string{"*@*.de"},
+		},
+		"underscore": {
+			emails: []string{"x@_dmarc.example.com"},
+			want:   []string{"x@_dmarc.example.com"},
+		},
+		"stored invalid A-label": {
+			emails: []string{"x@xn--ber-ska.de"},
+			want:   []string{"x@xn--ber-ska.de"},
+		},
 	}
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
