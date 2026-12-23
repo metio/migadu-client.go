@@ -66,11 +66,21 @@ func WithUserAgent(userAgent string) Option {
 	}
 }
 
-// WithRetry enables automatic retries for transient failures: network errors
-// and HTTP 429, 502, 503, and 504 responses. Up to maxRetries additional
-// attempts are made with exponential backoff (starting at 500ms, doubling
-// each attempt) capped at maxBackoff. When the server returns a Retry-After
-// header on a 429, that value is honored instead of the computed backoff.
+// WithRetry enables automatic retries for transient failures: network errors,
+// requests that exceed the timeout passed to New, and HTTP 429, 502, 503, and
+// 504 responses. Up to maxRetries additional attempts are made with
+// exponential backoff (starting at 500ms, doubling each attempt) capped at
+// maxBackoff. When the server returns a Retry-After header on a 429, that
+// value is honored instead of the computed backoff.
+//
+// Retries apply to every method, including the non-idempotent POST and
+// DELETE requests, so a create can reach the server more than once. The
+// deadline or cancellation of the caller's context is never retried and also
+// ends a backoff. A call can therefore take up to (1+maxRetries) times the
+// timeout passed to New, plus the backoffs.
+//
+// New returns an error wrapping ErrInvalidOption when maxRetries is negative,
+// or when maxBackoff is not positive while maxRetries is positive.
 func WithRetry(maxRetries int, maxBackoff time.Duration) Option {
 	return func(c *MigaduClient) {
 		c.retry = &retryConfig{maxRetries: maxRetries, maxBackoff: maxBackoff}
@@ -116,9 +126,9 @@ func (c *MigaduClient) doRequest(req *http.Request) ([]byte, error) {
 	req.Header.Set("User-Agent", c.userAgent)
 	req.Header.Add("Content-Type", "application/json")
 
-	maxAttempts := 1
+	maxRetries := 0
 	if c.retry != nil {
-		maxAttempts += c.retry.maxRetries
+		maxRetries = c.retry.maxRetries
 	}
 
 	var (
@@ -127,7 +137,7 @@ func (c *MigaduClient) doRequest(req *http.Request) ([]byte, error) {
 		lastErr        error
 		lastRetryAfter time.Duration
 	)
-	for attempt := 0; attempt < maxAttempts; attempt++ {
+	for attempt := 0; attempt <= maxRetries; attempt++ {
 		if attempt > 0 {
 			wait := computeBackoff(attempt, lastRetryAfter, c.retry.maxBackoff)
 			select {
@@ -152,7 +162,10 @@ func (c *MigaduClient) doRequest(req *http.Request) ([]byte, error) {
 
 		body, status, retryAfter, err := c.attemptOnce(req)
 		if err != nil {
-			if c.retry == nil || !isNetworkRetryable(err) {
+			// The http.Client timeout and the caller's deadline wrap the same
+			// context.DeadlineExceeded; only the request's context tells the
+			// caller's end apart from one attempt that took too long.
+			if c.retry == nil || req.Context().Err() != nil {
 				return nil, err
 			}
 			lastErr, lastBody, lastStatus, lastRetryAfter = err, nil, 0, 0
@@ -184,10 +197,6 @@ func (c *MigaduClient) attemptOnce(req *http.Request) ([]byte, int, time.Duratio
 		return nil, res.StatusCode, 0, err
 	}
 	return body, res.StatusCode, parseRetryAfter(res.Header.Get("Retry-After")), nil
-}
-
-func isNetworkRetryable(err error) bool {
-	return !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded)
 }
 
 func isStatusRetryable(status int) bool {
