@@ -14,7 +14,6 @@ import (
 
 	"github.com/metio/migadu-client.go/idn"
 	"github.com/metio/migadu-client.go/model"
-	"golang.org/x/net/idna"
 )
 
 type rewriteRuleJson struct {
@@ -24,7 +23,7 @@ type rewriteRuleJson struct {
 
 // GetRewriteRules returns rewrite rules for a single domain
 func (c *MigaduClient) GetRewriteRules(ctx context.Context, domain string) (*model.RewriteRules, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetRewriteRules: %w", err)
 	}
@@ -34,7 +33,7 @@ func (c *MigaduClient) GetRewriteRules(ctx context.Context, domain string) (*mod
 
 // GetRewriteRule returns a specific rewrite rule
 func (c *MigaduClient) GetRewriteRule(ctx context.Context, domain string, slug string) (*model.RewriteRule, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetRewriteRule: %w", err)
 	}
@@ -44,7 +43,7 @@ func (c *MigaduClient) GetRewriteRule(ctx context.Context, domain string, slug s
 
 // CreateRewriteRule creates a new rewrite rule
 func (c *MigaduClient) CreateRewriteRule(ctx context.Context, domain string, rewrite *model.RewriteRule) (*model.RewriteRule, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("CreateRewriteRule: %w", err)
 	}
@@ -58,7 +57,7 @@ func (c *MigaduClient) CreateRewriteRule(ctx context.Context, domain string, rew
 
 // UpdateRewriteRule updates an existing rewrite rule
 func (c *MigaduClient) UpdateRewriteRule(ctx context.Context, domain string, slug string, rewrite *model.RewriteRule) (*model.RewriteRule, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateRewriteRule: %w", err)
 	}
@@ -72,7 +71,7 @@ func (c *MigaduClient) UpdateRewriteRule(ctx context.Context, domain string, slu
 
 // DeleteRewriteRule deletes an existing rewrite rule
 func (c *MigaduClient) DeleteRewriteRule(ctx context.Context, domain string, slug string) (*model.RewriteRule, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("DeleteRewriteRule: %w", err)
 	}

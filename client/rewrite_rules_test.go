@@ -96,6 +96,34 @@ func TestMigaduClient_GetRewrites(t *testing.T) {
 			},
 		},
 		{
+			name:   "uts46-mapping",
+			domain: "Über.de",
+			state: []model.RewriteRule{
+				{
+					DomainName:    "xn--ber-goa.de",
+					Name:          "test",
+					LocalPartRule: "rule-*",
+					OrderNum:      1,
+					Destinations: []string{
+						"another@xn--ber-goa.de",
+					},
+				},
+			},
+			want: &model.RewriteRules{
+				RewriteRules: []model.RewriteRule{
+					{
+						DomainName:    "xn--ber-goa.de",
+						Name:          "test",
+						LocalPartRule: "rule-*",
+						OrderNum:      1,
+						Destinations: []string{
+							"another@xn--ber-goa.de",
+						},
+					},
+				},
+			},
+		},
+		{
 			name:   "idna",
 			domain: "hoß.de",
 			state: []model.RewriteRule{

@@ -13,12 +13,11 @@ import (
 
 	"github.com/metio/migadu-client.go/idn"
 	"github.com/metio/migadu-client.go/model"
-	"golang.org/x/net/idna"
 )
 
 // GetAliases returns all aliases for a single domain
 func (c *MigaduClient) GetAliases(ctx context.Context, domain string) (*model.Aliases, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetAliases: %w", err)
 	}
@@ -28,7 +27,7 @@ func (c *MigaduClient) GetAliases(ctx context.Context, domain string) (*model.Al
 
 // GetAlias returns specific alias
 func (c *MigaduClient) GetAlias(ctx context.Context, domain string, localPart string) (*model.Alias, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetAlias: %w", err)
 	}
@@ -38,7 +37,7 @@ func (c *MigaduClient) GetAlias(ctx context.Context, domain string, localPart st
 
 // CreateAlias creates a new alias
 func (c *MigaduClient) CreateAlias(ctx context.Context, domain string, alias *model.Alias) (*model.Alias, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("CreateAlias: %w", err)
 	}
@@ -53,7 +52,7 @@ func (c *MigaduClient) CreateAlias(ctx context.Context, domain string, alias *mo
 
 // UpdateAlias updates an existing alias
 func (c *MigaduClient) UpdateAlias(ctx context.Context, domain string, localPart string, alias *model.Alias) (*model.Alias, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateAlias: %w", err)
 	}
@@ -68,7 +67,7 @@ func (c *MigaduClient) UpdateAlias(ctx context.Context, domain string, localPart
 
 // DeleteAlias deletes an existing alias
 func (c *MigaduClient) DeleteAlias(ctx context.Context, domain string, localPart string) (*model.Alias, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("DeleteAlias: %w", err)
 	}

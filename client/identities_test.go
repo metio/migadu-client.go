@@ -138,6 +138,29 @@ func TestMigaduClient_GetIdentities(t *testing.T) {
 			},
 		},
 		{
+			name:      "uts46-mapping",
+			domain:    "Über.de",
+			localPart: "test",
+			state: []model.Identity{
+				{
+					LocalPart:  "other",
+					DomainName: "xn--ber-goa.de",
+					Address:    "other@xn--ber-goa.de",
+					Name:       "Some Name",
+				},
+			},
+			want: &model.Identities{
+				Identities: []model.Identity{
+					{
+						LocalPart:  "other",
+						DomainName: "xn--ber-goa.de",
+						Address:    "other@xn--ber-goa.de",
+						Name:       "Some Name",
+					},
+				},
+			},
+		},
+		{
 			name:      "idna",
 			domain:    "hoß.de",
 			localPart: "test",

@@ -15,7 +15,6 @@ import (
 
 	"github.com/metio/migadu-client.go/idn"
 	"github.com/metio/migadu-client.go/model"
-	"golang.org/x/net/idna"
 )
 
 var aliasesUrlPattern = regexp.MustCompile("/domains/(.*)/aliases/?(.*)?")
@@ -27,7 +26,7 @@ func handleAliases(t *testing.T, aliases *[]model.Alias, forcedStatusCode int) h
 			t.Errorf("Expected to request to match %s, got: %s", aliasesUrlPattern, r.URL.Path)
 		}
 
-		domain, err := idna.ToASCII(matches[1])
+		domain, err := idn.ConvertDomainToASCII(matches[1])
 		if err != nil {
 			t.Errorf("Could not convert %s to ASCII because of: %v", matches[1], err)
 		}

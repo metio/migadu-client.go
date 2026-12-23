@@ -85,6 +85,28 @@ func TestMigaduClient_GetMailboxes(t *testing.T) {
 			},
 		},
 		{
+			name:   "uts46-mapping",
+			domain: "Über.de",
+			state: []model.Mailbox{
+				{
+					LocalPart:  "test",
+					DomainName: "xn--ber-goa.de",
+					Address:    "test@xn--ber-goa.de",
+					Name:       "test",
+				},
+			},
+			want: &model.Mailboxes{
+				Mailboxes: []model.Mailbox{
+					{
+						LocalPart:  "test",
+						DomainName: "xn--ber-goa.de",
+						Address:    "test@xn--ber-goa.de",
+						Name:       "test",
+					},
+				},
+			},
+		},
+		{
 			name:   "idna",
 			domain: "hoß.de",
 			state: []model.Mailbox{
