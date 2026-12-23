@@ -31,6 +31,7 @@ type MigaduClient struct {
 	userAgent   string
 	rateLimiter *rate.Limiter
 	retry       *retryConfig
+	optionErr   error
 }
 
 type retryConfig struct {
@@ -46,9 +47,24 @@ type Option func(*MigaduClient)
 // per rateInterval. The limiter blocks each request until a token is available,
 // so callers do not need to implement back-off themselves.
 //
+// rateLimit and rateInterval must be positive, and rateInterval at least
+// rateLimit nanoseconds; otherwise New returns an error wrapping
+// ErrInvalidOption.
+//
 // Example: WithRateLimit(60, 2*time.Minute) permits 60 requests every 2 minutes.
 func WithRateLimit(rateLimit int, rateInterval time.Duration) Option {
 	return func(c *MigaduClient) {
+		switch {
+		case rateLimit <= 0:
+			c.optionErr = errors.Join(c.optionErr, fmt.Errorf("WithRateLimit: %w: rateLimit %d is not positive", ErrInvalidOption, rateLimit))
+			return
+		case rateInterval <= 0:
+			c.optionErr = errors.Join(c.optionErr, fmt.Errorf("WithRateLimit: %w: rateInterval %s is not positive", ErrInvalidOption, rateInterval))
+			return
+		case rateInterval/time.Duration(rateLimit) == 0:
+			c.optionErr = errors.Join(c.optionErr, fmt.Errorf("WithRateLimit: %w: rateInterval %s is shorter than %d nanoseconds", ErrInvalidOption, rateInterval, rateLimit))
+			return
+		}
 		c.rateLimiter = rate.NewLimiter(rate.Every(rateInterval/time.Duration(rateLimit)), rateLimit)
 	}
 }
@@ -83,6 +99,14 @@ func WithUserAgent(userAgent string) Option {
 // or when maxBackoff is not positive while maxRetries is positive.
 func WithRetry(maxRetries int, maxBackoff time.Duration) Option {
 	return func(c *MigaduClient) {
+		switch {
+		case maxRetries < 0:
+			c.optionErr = errors.Join(c.optionErr, fmt.Errorf("WithRetry: %w: maxRetries %d is negative", ErrInvalidOption, maxRetries))
+			return
+		case maxRetries > 0 && maxBackoff <= 0:
+			c.optionErr = errors.Join(c.optionErr, fmt.Errorf("WithRetry: %w: maxBackoff %s is not positive", ErrInvalidOption, maxBackoff))
+			return
+		}
 		c.retry = &retryConfig{maxRetries: maxRetries, maxBackoff: maxBackoff}
 	}
 }
@@ -93,7 +117,9 @@ func WithDefaultRetry() Option {
 	return WithRetry(3, 30*time.Second)
 }
 
-// New creates a new MigaduClient
+// New creates a new MigaduClient. It returns an error when username or token
+// is nil, or an error wrapping ErrInvalidOption when an option was given a
+// value it cannot use.
 func New(endpoint, username, token *string, timeout time.Duration, opts ...Option) (*MigaduClient, error) {
 	if username == nil {
 		return nil, errors.New("no username supplied")
@@ -116,6 +142,9 @@ func New(endpoint, username, token *string, timeout time.Duration, opts ...Optio
 
 	for _, opt := range opts {
 		opt(&c)
+	}
+	if c.optionErr != nil {
+		return nil, c.optionErr
 	}
 
 	return &c, nil
@@ -242,6 +271,9 @@ func computeBackoff(attempt int, retryAfter, max time.Duration) time.Duration {
 
 // ErrInvalidPathSegment reports an empty, "." or ".." path argument.
 var ErrInvalidPathSegment = errors.New("invalid path segment")
+
+// ErrInvalidOption reports an option passed to New with a value it cannot use.
+var ErrInvalidOption = errors.New("invalid option")
 
 type RequestError struct {
 	StatusCode   int

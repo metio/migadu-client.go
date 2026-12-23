@@ -32,8 +32,8 @@ func newWithOptions(t *testing.T, opts ...client.Option) (c *client.MigaduClient
 func assertRejected(t *testing.T, opts ...client.Option) {
 	t.Helper()
 	c, err := newWithOptions(t, opts...)
-	if err == nil {
-		t.Errorf("err = %v, want an error", err)
+	if !errors.Is(err, client.ErrInvalidOption) {
+		t.Errorf("err = %v, want client.ErrInvalidOption", err)
 	}
 	if c != nil {
 		t.Errorf("client = %v, want nil", c)
