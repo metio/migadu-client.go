@@ -12,14 +12,25 @@ import (
 	"golang.org/x/net/idna"
 )
 
+// emailDomains maps the domain of an email address like idna.Lookup but
+// validates nothing, so wildcards, underscores and A-labels a server already
+// stores pass through unchanged.
+var emailDomains = idna.New(idna.MapForLookup(), idna.StrictDomainName(false), idna.ValidateLabels(false))
+
+// ConvertDomainToASCII converts a domain name with the UTS 46 lookup mapping
+// and returns an error for a name that is not a valid host name.
+func ConvertDomainToASCII(domain string) (string, error) {
+	return idna.Lookup.ToASCII(domain)
+}
+
 // ConvertEmailToASCII converts the domain name of an email address to its punycode representation
 func ConvertEmailToASCII(email string) (string, error) {
-	return convertEmailWith(email, idna.ToASCII)
+	return convertEmailWith(email, emailDomains.ToASCII)
 }
 
 // ConvertEmailsToASCII converts the domain name of email addresses to their punycode representation
 func ConvertEmailsToASCII(emails []string) ([]string, error) {
-	return convertEmailsWith(emails, idna.ToASCII)
+	return convertEmailsWith(emails, emailDomains.ToASCII)
 }
 
 func convertEmailsWith(originals []string, converter func(string) (string, error)) ([]string, error) {

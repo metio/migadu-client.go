@@ -69,6 +69,50 @@ func TestMigaduClient_RejectsDotSegments(t *testing.T) {
 	}
 }
 
+// A domain that is not a valid host name is refused before any request.
+func TestMigaduClient_RejectsInvalidDomains(t *testing.T) {
+	ctx := context.Background()
+	for _, domain := range []string{"*.de", "_x.de", "ab--cd.de"} {
+		calls := map[string]func(*testing.T) error{
+			"GetMailboxes": func(*testing.T) error { _, err := clientFor(t).GetMailboxes(ctx, domain); return err },
+			"GetMailbox":   func(*testing.T) error { _, err := clientFor(t).GetMailbox(ctx, domain, "alice"); return err },
+			"UpdateMailbox": func(*testing.T) error {
+				_, err := clientFor(t).UpdateMailbox(ctx, domain, "alice", &model.Mailbox{})
+				return err
+			},
+			"DeleteMailbox": func(*testing.T) error { _, err := clientFor(t).DeleteMailbox(ctx, domain, "alice"); return err },
+			"GetAliases":    func(*testing.T) error { _, err := clientFor(t).GetAliases(ctx, domain); return err },
+			"GetAlias":      func(*testing.T) error { _, err := clientFor(t).GetAlias(ctx, domain, "alice"); return err },
+			"UpdateAlias": func(*testing.T) error {
+				_, err := clientFor(t).UpdateAlias(ctx, domain, "alice", &model.Alias{})
+				return err
+			},
+			"DeleteAlias":   func(*testing.T) error { _, err := clientFor(t).DeleteAlias(ctx, domain, "alice"); return err },
+			"GetIdentities": func(*testing.T) error { _, err := clientFor(t).GetIdentities(ctx, domain, "alice"); return err },
+			"GetIdentity":   func(*testing.T) error { _, err := clientFor(t).GetIdentity(ctx, domain, "alice", "id"); return err },
+			"UpdateIdentity": func(*testing.T) error {
+				_, err := clientFor(t).UpdateIdentity(ctx, domain, "alice", "id", &model.Identity{})
+				return err
+			},
+			"DeleteIdentity":  func(*testing.T) error { _, err := clientFor(t).DeleteIdentity(ctx, domain, "alice", "id"); return err },
+			"GetRewriteRules": func(*testing.T) error { _, err := clientFor(t).GetRewriteRules(ctx, domain); return err },
+			"GetRewriteRule":  func(*testing.T) error { _, err := clientFor(t).GetRewriteRule(ctx, domain, "rule"); return err },
+			"UpdateRewriteRule": func(*testing.T) error {
+				_, err := clientFor(t).UpdateRewriteRule(ctx, domain, "rule", &model.RewriteRule{})
+				return err
+			},
+			"DeleteRewriteRule": func(*testing.T) error { _, err := clientFor(t).DeleteRewriteRule(ctx, domain, "rule"); return err },
+		}
+		for name, call := range calls {
+			t.Run(name+"/"+domain, func(t *testing.T) {
+				if err := call(t); err == nil {
+					t.Errorf("%s(%q) returned no error", name, domain)
+				}
+			})
+		}
+	}
+}
+
 func clientFor(t *testing.T) interface {
 	GetMailboxes(context.Context, string) (*model.Mailboxes, error)
 	GetMailbox(context.Context, string, string) (*model.Mailbox, error)

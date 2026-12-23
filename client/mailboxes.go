@@ -13,12 +13,11 @@ import (
 
 	"github.com/metio/migadu-client.go/idn"
 	"github.com/metio/migadu-client.go/model"
-	"golang.org/x/net/idna"
 )
 
 // GetMailboxes returns mailboxes for a single domain
 func (c *MigaduClient) GetMailboxes(ctx context.Context, domain string) (*model.Mailboxes, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetMailboxes: %w", err)
 	}
@@ -28,7 +27,7 @@ func (c *MigaduClient) GetMailboxes(ctx context.Context, domain string) (*model.
 
 // GetMailbox returns specific mailbox
 func (c *MigaduClient) GetMailbox(ctx context.Context, domain string, localPart string) (*model.Mailbox, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetMailbox: %w", err)
 	}
@@ -38,7 +37,7 @@ func (c *MigaduClient) GetMailbox(ctx context.Context, domain string, localPart 
 
 // CreateMailbox creates a new mailbox
 func (c *MigaduClient) CreateMailbox(ctx context.Context, domain string, mailbox *model.Mailbox) (*model.Mailbox, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("CreateMailbox: %w", err)
 	}
@@ -51,7 +50,7 @@ func (c *MigaduClient) CreateMailbox(ctx context.Context, domain string, mailbox
 
 // UpdateMailbox updates an existing mailbox
 func (c *MigaduClient) UpdateMailbox(ctx context.Context, domain string, localPart string, mailbox *model.Mailbox) (*model.Mailbox, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateMailbox: %w", err)
 	}
@@ -64,7 +63,7 @@ func (c *MigaduClient) UpdateMailbox(ctx context.Context, domain string, localPa
 
 // DeleteMailbox deletes an existing mailbox
 func (c *MigaduClient) DeleteMailbox(ctx context.Context, domain string, localPart string) (*model.Mailbox, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("DeleteMailbox: %w", err)
 	}

@@ -11,13 +11,13 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/metio/migadu-client.go/idn"
 	"github.com/metio/migadu-client.go/model"
-	"golang.org/x/net/idna"
 )
 
 // GetIdentities returns identities for a single mailbox
 func (c *MigaduClient) GetIdentities(ctx context.Context, domain string, localPart string) (*model.Identities, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetIdentities: %w", err)
 	}
@@ -27,7 +27,7 @@ func (c *MigaduClient) GetIdentities(ctx context.Context, domain string, localPa
 
 // GetIdentity returns a specific identity
 func (c *MigaduClient) GetIdentity(ctx context.Context, domain string, localPart string, id string) (*model.Identity, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("GetIdentity: %w", err)
 	}
@@ -37,7 +37,7 @@ func (c *MigaduClient) GetIdentity(ctx context.Context, domain string, localPart
 
 // CreateIdentity creates a new identity
 func (c *MigaduClient) CreateIdentity(ctx context.Context, domain string, localPart string, identity *model.Identity) (*model.Identity, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("CreateIdentity: %w", err)
 	}
@@ -47,7 +47,7 @@ func (c *MigaduClient) CreateIdentity(ctx context.Context, domain string, localP
 
 // UpdateIdentity updates an existing identity
 func (c *MigaduClient) UpdateIdentity(ctx context.Context, domain string, localPart string, id string, identity *model.Identity) (*model.Identity, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateIdentity: %w", err)
 	}
@@ -57,7 +57,7 @@ func (c *MigaduClient) UpdateIdentity(ctx context.Context, domain string, localP
 
 // DeleteIdentity deletes an existing identity
 func (c *MigaduClient) DeleteIdentity(ctx context.Context, domain string, localPart string, id string) (*model.Identity, error) {
-	ascii, err := idna.ToASCII(domain)
+	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("DeleteIdentity: %w", err)
 	}
