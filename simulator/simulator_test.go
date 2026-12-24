@@ -36,11 +36,9 @@ func inParallel(t *testing.T, n int, call func(i int) error) {
 	errs := make([]error, n)
 	var wg sync.WaitGroup
 	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			errs[i] = call(i)
-		}()
+		})
 	}
 	wg.Wait()
 	for i, err := range errs {
@@ -107,6 +105,7 @@ func TestMigaduAPI_ParallelCreates(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			state := &simulator.State{}
 			server := httptest.NewServer(simulator.MigaduAPI(t, state))
+			t.Cleanup(server.Close)
 			c := newClient(t, server.URL)
 
 			inParallel(t, parallelRequests, func(i int) error { return tt.create(c, i) })
@@ -132,6 +131,7 @@ func TestMigaduAPI_ParallelDeletes(t *testing.T) {
 		})
 	}
 	server := httptest.NewServer(simulator.MigaduAPI(t, state))
+	t.Cleanup(server.Close)
 	c := newClient(t, server.URL)
 
 	inParallel(t, parallelRequests, func(i int) error {
@@ -149,7 +149,9 @@ func TestMigaduAPI_SharedState(t *testing.T) {
 	const domain = "example.com"
 	state := &simulator.State{}
 	first := httptest.NewServer(simulator.MigaduAPI(t, state))
+	t.Cleanup(first.Close)
 	second := httptest.NewServer(simulator.MigaduAPI(t, state))
+	t.Cleanup(second.Close)
 	clients := []*client.MigaduClient{newClient(t, first.URL), newClient(t, second.URL)}
 
 	inParallel(t, parallelRequests, func(i int) error {
