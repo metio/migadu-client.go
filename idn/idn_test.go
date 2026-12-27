@@ -83,6 +83,14 @@ func TestConvertEmailsToASCII(t *testing.T) {
 			emails: []string{"x@xn--ber-ska.de"},
 			want:   []string{"x@xn--ber-ska.de"},
 		},
+		"empty": {
+			emails: []string{},
+			want:   []string{},
+		},
+		"nil": {
+			emails: nil,
+			want:   nil,
+		},
 	}
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -91,7 +99,7 @@ func TestConvertEmailsToASCII(t *testing.T) {
 				t.Errorf("ConvertEmailsToASCII() error = %v", err)
 			}
 			if !reflect.DeepEqual(got, testCase.want) {
-				t.Errorf("ConvertEmailsToASCII() got = %v, want %v", got, testCase.want)
+				t.Errorf("ConvertEmailsToASCII() got = %#v, want %#v", got, testCase.want)
 			}
 		})
 	}

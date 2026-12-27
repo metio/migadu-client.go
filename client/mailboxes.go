@@ -37,27 +37,35 @@ func (c *MigaduClient) GetMailbox(ctx context.Context, domain string, localPart 
 
 // CreateMailbox creates a new mailbox
 func (c *MigaduClient) CreateMailbox(ctx context.Context, domain string, mailbox *model.Mailbox) (*model.Mailbox, error) {
+	if mailbox == nil {
+		return nil, fmt.Errorf("CreateMailbox: %w", ErrNilModel)
+	}
 	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("CreateMailbox: %w", err)
 	}
-	if err := mailboxListsToASCII(mailbox); err != nil {
+	converted, err := mailboxToASCII(mailbox)
+	if err != nil {
 		return nil, fmt.Errorf("CreateMailbox: %w", err)
 	}
-	return do[model.Mailbox](ctx, c, "CreateMailbox", http.MethodPost, mailbox,
+	return do[model.Mailbox](ctx, c, "CreateMailbox", http.MethodPost, converted,
 		"domains", ascii, "mailboxes")
 }
 
 // UpdateMailbox updates an existing mailbox
 func (c *MigaduClient) UpdateMailbox(ctx context.Context, domain string, localPart string, mailbox *model.Mailbox) (*model.Mailbox, error) {
+	if mailbox == nil {
+		return nil, fmt.Errorf("UpdateMailbox: %w", ErrNilModel)
+	}
 	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateMailbox: %w", err)
 	}
-	if err := mailboxListsToASCII(mailbox); err != nil {
+	converted, err := mailboxToASCII(mailbox)
+	if err != nil {
 		return nil, fmt.Errorf("UpdateMailbox: %w", err)
 	}
-	return do[model.Mailbox](ctx, c, "UpdateMailbox", http.MethodPut, mailbox,
+	return do[model.Mailbox](ctx, c, "UpdateMailbox", http.MethodPut, converted,
 		"domains", ascii, "mailboxes", url.PathEscape(localPart))
 }
 
@@ -71,19 +79,19 @@ func (c *MigaduClient) DeleteMailbox(ctx context.Context, domain string, localPa
 		"domains", ascii, "mailboxes", url.PathEscape(localPart))
 }
 
-func mailboxListsToASCII(mailbox *model.Mailbox) error {
-	if mailbox == nil {
-		return nil
-	}
+// mailboxToASCII returns a copy of mailbox with converted email lists. It only
+// reads mailbox, so callers can share one model between goroutines.
+func mailboxToASCII(mailbox *model.Mailbox) (*model.Mailbox, error) {
+	converted := *mailbox
 	var err error
-	if mailbox.SenderDenyList, err = idn.ConvertEmailsToASCII(mailbox.SenderDenyList); err != nil {
-		return err
+	if converted.SenderDenyList, err = idn.ConvertEmailsToASCII(mailbox.SenderDenyList); err != nil {
+		return nil, err
 	}
-	if mailbox.SenderAllowList, err = idn.ConvertEmailsToASCII(mailbox.SenderAllowList); err != nil {
-		return err
+	if converted.SenderAllowList, err = idn.ConvertEmailsToASCII(mailbox.SenderAllowList); err != nil {
+		return nil, err
 	}
-	if mailbox.RecipientDenyList, err = idn.ConvertEmailsToASCII(mailbox.RecipientDenyList); err != nil {
-		return err
+	if converted.RecipientDenyList, err = idn.ConvertEmailsToASCII(mailbox.RecipientDenyList); err != nil {
+		return nil, err
 	}
-	return nil
+	return &converted, nil
 }
