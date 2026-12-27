@@ -272,6 +272,10 @@ func computeBackoff(attempt int, retryAfter, max time.Duration) time.Duration {
 // ErrInvalidPathSegment reports an empty, "." or ".." path argument.
 var ErrInvalidPathSegment = errors.New("invalid path segment")
 
+// ErrNilModel reports a nil alias, mailbox or rewrite rule passed to a Create or
+// Update method.
+var ErrNilModel = errors.New("nil model")
+
 // ErrInvalidOption reports an option passed to New with a value it cannot use.
 var ErrInvalidOption = errors.New("invalid option")
 

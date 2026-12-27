@@ -43,6 +43,9 @@ func (c *MigaduClient) GetRewriteRule(ctx context.Context, domain string, slug s
 
 // CreateRewriteRule creates a new rewrite rule
 func (c *MigaduClient) CreateRewriteRule(ctx context.Context, domain string, rewrite *model.RewriteRule) (*model.RewriteRule, error) {
+	if rewrite == nil {
+		return nil, fmt.Errorf("CreateRewriteRule: %w", ErrNilModel)
+	}
 	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("CreateRewriteRule: %w", err)
@@ -57,6 +60,9 @@ func (c *MigaduClient) CreateRewriteRule(ctx context.Context, domain string, rew
 
 // UpdateRewriteRule updates an existing rewrite rule
 func (c *MigaduClient) UpdateRewriteRule(ctx context.Context, domain string, slug string, rewrite *model.RewriteRule) (*model.RewriteRule, error) {
+	if rewrite == nil {
+		return nil, fmt.Errorf("UpdateRewriteRule: %w", ErrNilModel)
+	}
 	ascii, err := idn.ConvertDomainToASCII(domain)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateRewriteRule: %w", err)
@@ -79,14 +85,15 @@ func (c *MigaduClient) DeleteRewriteRule(ctx context.Context, domain string, slu
 		"domains", ascii, "rewrites", url.PathEscape(slug))
 }
 
-func encodeRewriteRule(rewrite *model.RewriteRule) (any, error) {
-	if rewrite == nil {
-		return nil, nil
-	}
-	asciiEmails, err := idn.ConvertEmailsToASCII(rewrite.Destinations)
+// encodeRewriteRule returns the request body for a copy of rewrite with
+// converted destinations. It only reads rewrite, so callers can share one
+// model between goroutines.
+func encodeRewriteRule(rewrite *model.RewriteRule) (rewriteRuleJson, error) {
+	destinations, err := idn.ConvertEmailsToASCII(rewrite.Destinations)
 	if err != nil {
-		return nil, err
+		return rewriteRuleJson{}, err
 	}
-	rewrite.Destinations = asciiEmails
-	return rewriteRuleJson{RewriteRule: rewrite, Destinations: strings.Join(rewrite.Destinations, ",")}, nil
+	converted := *rewrite
+	converted.Destinations = destinations
+	return rewriteRuleJson{RewriteRule: &converted, Destinations: strings.Join(converted.Destinations, ",")}, nil
 }

@@ -8,6 +8,7 @@ package client_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -260,8 +261,8 @@ func TestMigaduClient_RejectsNilModel(t *testing.T) {
 				}
 			}()
 			c, recorder := newRecordingClient(t)
-			if err := call(c); err == nil {
-				t.Errorf("%s(nil) returned no error", name)
+			if err := call(c); !errors.Is(err, client.ErrNilModel) {
+				t.Errorf("%s(nil) error = %v, want ErrNilModel", name, err)
 			}
 			if bodies := recorder.all(); len(bodies) != 0 {
 				t.Errorf("%s(nil) sent a request with body %q", name, bodies[0])
