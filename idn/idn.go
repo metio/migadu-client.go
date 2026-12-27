@@ -29,12 +29,16 @@ func ConvertEmailToASCII(email string) (string, error) {
 }
 
 // ConvertEmailsToASCII converts the domain name of email addresses to their punycode representation
+// in a new slice. A nil slice yields nil and an empty slice an empty one.
 func ConvertEmailsToASCII(emails []string) ([]string, error) {
 	return convertEmailsWith(emails, emailDomains.ToASCII)
 }
 
 func convertEmailsWith(originals []string, converter func(string) (string, error)) ([]string, error) {
-	var modified []string
+	if originals == nil {
+		return nil, nil
+	}
+	modified := make([]string, 0, len(originals))
 	for _, email := range originals {
 		converted, err := convertEmailWith(email, converter)
 		if err != nil {
